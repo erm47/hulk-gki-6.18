@@ -1,0 +1,31 @@
+# Local scratch / build output
+/tmp/
+/build/
+/out/
+/dist/
+*.log
+
+# Native binaries and image artifacts (never commit; pin by hash instead)
+*.img
+*.dtb
+*.dtbo
+*.ko
+*.o
+*.a
+*.so
+*.lz4
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.bin
+*.elf
+
+# Secrets / editor noise
+.env
+.DS_Store
+__pycache__/
+*.pyc
+*.swp
+.vscode/
+.idea/
