@@ -65,9 +65,12 @@ Observed archive facts (for comparison only, not a HULK base):
 
 ## Related sources (not pinned / not build inputs)
 
-- Realme's Android 15 / kernel 5.15 open-source release is expected to include a HULK overlay source (`ums9230-hulk-overlay.dts`) and is the intended reference for reconstructing the HULK board DTS in Phase 2. It was **not** fetched or verified in this foundation pass; when used, record its URL, release tag and file hashes in a reviewed update to this document.
+- **Official Realme HULK 5.15 source** (Android 15 / kernel 5.15): `https://github.com/realme-kernel-opensource/android_kernel_realme_ums9230`, branch `realme/ums9230_v_15.0`, tip `b5a613ab9f46756d5e475fbdb0a01e4f29018f3e`. Contains `ums9230-hulk-overlay.dts` variants. **Not a 6.18 build input**; 5.15 reference for HULK board DTS and gap-closure work only (file-level hashes/delta review still pending).
+- **Seuj09 HULK 5.15.178 clean release**: `https://github.com/Seuj09/android_kernel_ums9230_5.15/releases/tag/hulk-5.15.178-clean` — `hulk` 5.15.178 reference artifacts. **Not 6.18 and not a build input**; 5.15 reference only.
 - The local stock device-tree checkout used for baseline hashes is a read-only reference and has no remote configured; its artifacts are identified by SHA-256 in [`BASELINE.md`](BASELINE.md).
 - Other community forks (for example Kyros70's `x6525-6.18` fork) are watched only. They are not build inputs and must not be substituted without updating pins and re-running review.
+
+The weekend prototype in [`WEEKEND-PLAN.md`](WEEKEND-PLAN.md) uses only the pinned 6.18 release `Image` and vendor_boot modules under [Pinned upstreams](#pinned-upstreams) plus stock HULK baseline inputs; the Realme and Seuj09 HULK 5.15 references above are not prototype inputs.
 
 ## Update policy
 

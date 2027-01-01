@@ -1,7 +1,7 @@
 # hulk-gki-6.18
 
-> **Status: foundation and draft plan only.**
-> There is **no flashable build**, **no CI build workflow**, and **no device has been modified or tested** for this target. Nothing in this repository should be flashed to a phone.
+> **Status: foundation + weekend prototype plan.**
+> There is **no flashable build**, **no CI build workflow**, and **no device has been modified or tested** for this target. The weekend minimal boot/display prototype plan is in [`docs/WEEKEND-PLAN.md`](docs/WEEKEND-PLAN.md); it is a plan only and requires explicit Gate D approval before any device action. Nothing in this repository should be flashed to a phone.
 
 Foundation and plan for porting the verified public UMS9230 GKI **Linux 6.18** kernel to the **Realme Note 50** (`RMX3834` / `RE5C9F`, board codename **`ums9230_hulk`**, Unisoc T612 / UMS9230).
 
@@ -17,7 +17,7 @@ The verified 6.18 upstream supports only Infinix Smart 8 (`X6525`), Infinix Hot 
 | SoC | Unisoc T612 (UMS9230 / qogirl6) |
 | Stock baseline | Android 15 `RMX3834export_15.H.05` |
 | Stock kernel | `5.15.178-android13-8-g0ff3dab2ed1b-ab36` |
-| Bootconfig hardware | `androidboot.hardware=ums9230_hulk androidboot.dtbo_idx=0` |
+| Bootconfig hardware | Stock-recorded `androidboot.hardware=ums9230_hulk androidboot.dtbo_idx=0`; runtime LK replaces `androidboot.dtbo_idx` to `22` (see `docs/BASELINE.md`) |
 | Stock DTBO HULK entries | ID `0x00410000`, model `Spreadtrum UMS9230 HULK Board`, compatible `sprd,ums9230-hulk`, `sprd,sc-id` `ums9230 hulk 1000` (table indices 15–19) |
 
 Full verified stock facts, hashes and hardware inventory: [`docs/BASELINE.md`](docs/BASELINE.md).
@@ -38,7 +38,8 @@ Machine-readable pins and update policy: [`config/upstreams.env`](config/upstrea
 | --- | --- |
 | `README.md` | Scope, status, safety rules and map |
 | `docs/PLAN.md` | 8-phase port plan with tasks, dependencies, exit criteria, verification and approval gates |
-| `docs/BASELINE.md` | Verified stock device, partition, DTB/DTBO and hardware baseline; known unknowns |
+| `docs/WEEKEND-PLAN.md` | Weekend minimal boot/display prototype execution plan, gates, timeline, risks and W5 backlog |
+| `docs/BASELINE.md` | Verified stock device, partition, DTB/DTBO and hardware baseline; runtime LK/panel evidence; known unknowns |
 | `docs/UPSTREAM.md` | Pinned upstream provenance, verification method and update policy |
 | `config/upstreams.env` | Shell-readable upstream pins and artifact hash |
 | `overlay/README.md` | Planned layout for HULK DTS/DTBO/config/module patches (placeholder only) |
@@ -47,7 +48,7 @@ Machine-readable pins and update policy: [`config/upstreams.env`](config/upstrea
 | `LICENSE` | GNU GPL v2.0 text |
 | `NOTICE.md` | License/provenance boundaries |
 
-There is deliberately **no `.github/workflows/` directory yet**. A build workflow cannot honestly exist before the HULK DTS/DTBO and packaging inputs exist (Phase 4 of the plan).
+There is deliberately **no `.github/workflows/` directory yet**. The weekend plan designs a dispatch-only packaging workflow to be added during execution (W1), not now; the full port build workflow remains Phase 4 of `docs/PLAN.md`.
 
 ## Safety rules for this project
 
@@ -64,8 +65,9 @@ There is deliberately **no `.github/workflows/` directory yet**. A build workflo
 
 ## Docs
 
-- [`docs/PLAN.md`](docs/PLAN.md) — phased plan, gates and stop conditions
-- [`docs/BASELINE.md`](docs/BASELINE.md) — stock baseline and HULK hardware evidence
+- [`docs/WEEKEND-PLAN.md`](docs/WEEKEND-PLAN.md) — ready-to-review weekend boot/display prototype plan
+- [`docs/PLAN.md`](docs/PLAN.md) — phased full-port plan, gates and stop conditions
+- [`docs/BASELINE.md`](docs/BASELINE.md) — stock baseline, runtime LK/panel evidence and HULK hardware gaps
 - [`docs/UPSTREAM.md`](docs/UPSTREAM.md) — upstream pins and provenance
 - [`overlay/README.md`](overlay/README.md) — overlay plan
 - [`scripts/README.md`](scripts/README.md) — script/CI status

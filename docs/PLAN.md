@@ -2,6 +2,8 @@
 
 **Status:** draft / foundation only. No phase beyond Phase 1 desk work has started. Nothing here authorizes flashing, booting or modifying a device.
 
+> **Revision note (2027-01-01):** wildcard research found a fast, weekend-sized minimal boot/display probe path in [`WEEKEND-PLAN.md`](WEEKEND-PLAN.md). It pairs the pinned 6.18 release `Image`/vendor_boot modules with the stock HULK DTB, stock `dtbo` and stock `vendor_boot` shell, touching only `boot` + `vendor_boot` via fastbootd after Gate D. It is a narrow prototype, not a daily driver, and does not replace the full-port phases below or change any gate/safety rule. Module gaps remain follow-up work. No device action has occurred.
+
 Target: Realme Note 50 (`RMX3834` / `RE5C9F`, board `ums9230_hulk`, Unisoc T612) on the pinned UMS9230 Linux 6.18 GKI kernel and companion modules in [`config/upstreams.env`](../config/upstreams.env).
 
 ## How to read this plan
@@ -69,12 +71,12 @@ User accepts the foundation scope, safety rules and the plan before Phase 2 begi
 
 ### Tasks
 
-- [ ] Obtain the Realme Android 15 / kernel 5.15 open-source HULK DTS (`ums9230-hulk-overlay.dts` and related DTSI), record its URL, release tag and file hashes; if unavailable, reconstruct from the parsed stock DTBO entries. Do not vendor unverified blobs.
+- [ ] Obtain and pin the Realme Android 15 / kernel 5.15 open-source HULK DTS (`ums9230-hulk-overlay.dts` and related DTSI) with URL, release tag and file hashes; diff against the parsed stock DTBO entries. Do not vendor unverified blobs. **Update 2027-01-01:** official source exists at `https://github.com/realme-kernel-opensource/android_kernel_realme_ums9230`, branch `realme/ums9230_v_15.0`, tip `b5a613ab9f46756d5e475fbdb0a01e4f29018f3e`; it contains `ums9230-hulk-overlay.dts` variants. File-level hashes/license and delta review remain open; it is a 5.15 reference, not a 6.18 build input.
 - [ ] Decompile and catalogue stock HULK DTBO entries 15–19 (`id 0x00410000`, `sprd,ums9230-hulk`, `sprd,sc-id` `ums9230 hulk 1000`) property by property.
 - [ ] Resolve the stock table quirks before writing output:
   - ID `0x00410000` also appears on a `4h10` entry (index 8); confirm selection does not collide.
-  - Stock bootconfig passes `androidboot.dtbo_idx=0` while HULK entries are indices 15–19; confirm the bootloader selection contract and replicate the required table layout/order.
-- [ ] Establish the hardware variant coverage decision: all five HULK overlay variants or one targeted SKU. If the test unit's variant is needed, request explicit approval for a read-only device inventory step; never assume from DTBO ordering.
+  - Stock bootconfig records `androidboot.dtbo_idx=0` while HULK entries are indices 15–19; confirm the bootloader selection contract and replicate the required table layout/order. **Update 2027-01-01:** runtime LK evidence shows `dtsi_name=23711`, `target_dtsino:23711`, and LK replacing `androidboot.dtbo_idx` to `22`; prebuilt stock `dtbo` entry index 17 has `dtsi 23711`. This means stock `dtbo` can be preserved for the weekend prototype ([`WEEKEND-PLAN.md`](WEEKEND-PLAN.md)); the exact index-17 vs `dtbo_idx=22` relationship and full-port table replication still need live confirmation.
+- [ ] Establish the hardware variant coverage decision: all five HULK overlay variants or one targeted SKU. If the test unit's variant is needed, request explicit approval for a read-only device inventory step; never assume from DTBO ordering. **Update 2027-01-01:** runtime panel evidence `lcd_name=lcd_icnl9916c_inx_mipi_hd` and LK selection `dtsi 23711` narrow the active variant; touch IC, charger variant, sensor addresses, NFC and camera details remain open.
 - [ ] Implement HULK DTS/overlay in `overlay/dts/` and a HULK config delta in `overlay/config/` (do not edit upstream checkouts in place).
 - [ ] Work the subsystem checklist below and record evidence/owner per row.
 - [ ] Add static property tests/diffs comparing compiled HULK DTB/DTBO against stock entries 15–19 (expected deltas only).
@@ -126,9 +128,12 @@ User reviews the HULK DTBO layout, variant coverage and hardware mapping before 
 
 **Objective:** define and adapt every HULK vendor module and firmware dependency so it builds against 6.18 and never relies on incompatible stock 5.15 modules.
 
+> **Weekend shortcut (2027-01-01):** the minimal prototype in [`WEEKEND-PLAN.md`](WEEKEND-PLAN.md) keeps stock `vendor_dlkm`/`super` untouched and reuses the stock `vendor_boot` shell with the pinned 6.18 release's vendor_boot modules (starting with 98). The full module manifest/rebuild scope below remains required for the full port and W5 gap closure; stock 5.15 `.ko` files must never be packaged for 6.18.
+
 ### Tasks
 
 - [ ] Build a complete module manifest for HULK: module name, source path in pinned companion tree, partition (`vendor_boot` vs `vendor_dlkm`), load stage, firmware dependency, owner.
+- [ ] Close verified HULK module gaps (2027-01-01): the 6.18 release omits OPLUS charger (`sprd,charger-manager` / `oplus,common-charge` / `oplus,sgm41512`) and `CONFIG_OPLUS_CHG` is not wired; JIOV fingerprint, SEC NFC, LCD bias, SGM3785 flash, VL53L0 ToF and extra touch variants are also missing. Sources exist for several; track and close in W5 / Phase 3, not in the weekend probe.
 - [ ] Compare stock 5.15 / reference release module lists (reference release: 98 modules in `vendor_boot`, 134 in `vendor_dlkm`) with the HULK manifest; mark added, removed and HULK-specific modules.
 - [ ] Port/adapt HULK-specific module sources in `overlay/modules/` for 6.18 APIs where needed (touch, display, WCN, charger, camera, sensors).
 - [ ] Confirm all modules are built from source against the pinned 6.18.70 kernel; **never** package stock 5.15 `.ko` files (KMI/vermagic/`MODVERSIONS` mismatch).
@@ -165,6 +170,8 @@ User reviews the module manifest, `vendor_dlkm` filesystem decision and ramdisk 
 ## Phase 4 — CI-only build pipeline
 
 **Objective:** build HULK artifacts only in pinned, reproducible CI from Phase 2/3 inputs; never locally ad hoc and never publish releases automatically.
+
+> **Weekend prototype exception (2027-01-01):** the dispatch-only packaging workflow designed in [`WEEKEND-PLAN.md`](WEEKEND-PLAN.md) W1 is a narrow prototype pipeline that does not rebuild the kernel/modules; it packages the pinned release `Image` + vendor_boot modules with stock DTB/shell inputs. It is not the full Phase 4 build pipeline, does not replace Gate C, and is not added to this planning repo now.
 
 ### Tasks
 
@@ -253,6 +260,8 @@ The user approves the **exact artifact hashes**, target slot, backup/rollback pl
 ## Phase 6 — Gated first device test (fastbootd only)
 
 **Objective:** validate the candidate on the RMX3834 test unit with minimal, reversible, staged steps. The test phone must not be treated as expendable, and no testing happens without Gate D approval.
+
+> **Weekend prototype note (2027-01-01):** the weekend probe in [`WEEKEND-PLAN.md`](WEEKEND-PLAN.md) is narrower than this full Phase 6: via fastbootd it flashes only `boot` + `vendor_boot` on the active slot, keeping stock `dtbo`, `init_boot`, `super`/`vendor_dlkm` and `vbmeta` untouched, and stops after the first probe for review. Gate D approval, fastbootd-only path, backup/rollback readiness and all stop conditions below still apply.
 
 ### Preconditions checklist
 
@@ -357,8 +366,8 @@ Any root-manager, SUSFS or `sprd_wdf` change requires its own explicit approval 
 
 | Risk | Impact | Mitigation | Phase |
 | --- | --- | --- | --- |
-| No HULK DTS/DTBO in 6.18; stock overlay has 5 variants | Wrong hardware mapping, no display/touch/charger | Reconstruct from stock DTBO + Realme 5.15 source; diff-test variants; resolve SKU explicitly | 2 |
-| `dtbo_idx=0` vs HULK indices 15–19; `0x00410000` collision with 4H10 | Bootloader may pick wrong overlay | Reverse-engineer selection contract, assert table layout, test only after approval | 2 |
+| No HULK DTS/DTBO in 6.18; stock overlay has 5 variants | Wrong hardware mapping, no display/touch/charger | Reconstruct from stock DTBO + Realme 5.15 source (located 2027-01-01: branch `realme/ums9230_v_15.0`, tip `b5a613ab9f46756d5e475fbdb0a01e4f29018f3e`); diff-test variants; resolve SKU explicitly | 2 |
+| `dtbo_idx=0` vs HULK indices 15–19; `0x00410000` collision with 4H10 | Bootloader may pick wrong overlay | Runtime LK evidence (2027-01-01): `dtsi 23711` selected, `dtbo_idx` replaced to `22`, stock entry 17 has `dtsi 23711`; stock `dtbo` preserved for weekend prototype; full-port selection contract/table layout still to verify, test only after approval | 2 |
 | EROFS bootloop history | Device may bootloop when mounting `vendor_dlkm` | Static filesystem validation; consider ext4 fallback; rollback ready | 3–5 |
 | OEM AVB key unavailable; unlock/verity state unknown | Modified images may fail verification or alter trust state | Record unlock/verity state; no silent vbmeta changes; define rollback | 5–6 |
 | Fastbootd/recovery entry after failed boot not verified by key combo | Harder recovery from a bad flash | Resolve entry path on stock before flashing; do not flash if uncertain | 5–6 |
@@ -371,13 +380,13 @@ Any root-manager, SUSFS or `sprd_wdf` change requires its own explicit approval 
 
 ### Open questions
 
-- [ ] Which HULK DTBO index (15–19) and panel/touch/charger/NFC/camera SKU matches the RMX3834 unit under test?
-- [ ] What exactly does `androidboot.dtbo_idx=0` select on this bootloader, and how does it interact with the 5 HULK entries and the 4H10 ID collision?
-- [ ] What is the exact Realme 5.15 HULK overlay source and license, and which DTSI files does it reference?
+- [~] Which HULK DTBO index (15–19) and panel/touch/charger/NFC/camera SKU matches the RMX3834 unit under test? **Partial update (2027-01-01):** runtime panel `lcd_name=lcd_icnl9916c_inx_mipi_hd`; runtime selection `dtsi_name=23711`; stock entry 17 has `dtsi 23711`. Remaining SKU details (touch IC, charger variant, sensor addresses, NFC, cameras) are open; live slot/selection re-check is in [`WEEKEND-PLAN.md`](WEEKEND-PLAN.md) preflight.
+- [~] What exactly does `androidboot.dtbo_idx=0` select on this bootloader, and how does it interact with the 5 HULK entries and the 4H10 ID collision? **Partial update (2027-01-01):** LK runtime evidence shows it replaces `androidboot.dtbo_idx` to `22` with `target_dtsino:23711`; prebuilt stock `dtbo` entry 17 has `dtsi 23711`. Stock `dtbo` is preserved for the weekend prototype; exact index-17 vs `dtbo_idx=22` mapping and the 4H10 collision remain to verify for the full port.
+- [x] What is the exact Realme 5.15 HULK overlay source? **Resolved 2027-01-01:** official `https://github.com/realme-kernel-opensource/android_kernel_realme_ums9230`, branch `realme/ums9230_v_15.0`, tip `b5a613ab9f46756d5e475fbdb0a01e4f29018f3e`; contains `ums9230-hulk-overlay.dts` variants. File-level license/hash review and delta vs stock DTBO remain open; it is a 5.15 reference, not a 6.18 build input.
 - [ ] What are the bootloader unlock, AVB and verity states of the test unit, and what does the bootloader expect for modified images?
 - [ ] How is fastbootd/recovery guaranteed reachable after a failed boot if the device does not boot Android?
 - [ ] Must 6.18 `vendor_dlkm` be ext4 instead of EROFS to avoid the prior bootloop?
-- [ ] Which modules must live in `vendor_boot` vs `vendor_dlkm` for first-stage mount and HULK hardware bring-up?
+- [ ] Which modules must live in `vendor_boot` vs `vendor_dlkm` for first-stage mount and HULK hardware bring-up? Weekend prototype starts with the 98 release vendor_boot modules source-side and leaves stock `vendor_dlkm` untouched.
 - [ ] What is the active NFC controller (SEC vs PN557), camera sensor set, audio codec/PA and modem firmware dependence for the test SKU?
 - [ ] Is a `sprd_wdf` fix needed for soak stability, and if so what is the minimal validated backport?
 - [ ] When and how should root manager / SUSFS be reconsidered after stable bring-up?
@@ -409,5 +418,7 @@ Relative desk effort (not a calendar promise; depends on source availability, ha
 | 8. Registers | S, living | Update at every gate |
 
 **Critical path:** `1 → 2 → 3 → 4 → 5 → [Gate D] → 6 → release decision`.
+
+**Optional weekend path (2027-01-01):** [`WEEKEND-PLAN.md`](WEEKEND-PLAN.md) defines a separate narrow prototype path (W0 → W4, Gate D before any device action) that can gather boot/display evidence without waiting for the full Phase 2–4 work. It does not change this critical path, gates or safety rules, and does not certify missing subsystems.
 
 **Parallel-safe work:** watchdog/`sprd_wdf` research, documentation, provenance checks and CI skeleton drafting (not merged as a fake build) can proceed while Phase 2 source work is underway. Device access remains forbidden until Gate D.
